@@ -42,7 +42,8 @@ graph TD
 
 ## Documentation Links
 
-- **[Engineering Case Study](./CASE_STUDY.md)**: Deep dive into architectural evolution, latency benchmarks (-53.84%), retrieval accuracy gains (+90%), regex chunking fixes, and LangSmith evaluation traces.
+- **[Engineering Case Study](./CASE_STUDY.md)**: Deep dive into architectural evolution, latency benchmarks, retrieval ablations, regex chunking fixes, and LangSmith evaluation traces.
+- **[Evaluation Suite & Results](./eval/RESULTS.md)**: Reproducible 160-query benchmark (`SEED=42`) measuring retrieval Hit@1 (+80.95%), MRR (+53.14%), metadata coverage (99.64%) vs. precision (74.0%), chunking failure reduction (-33.33%), paired warm latency (-79.03%), and LangGraph faithfulness (`3.00 -> 4.00/5.0`).
 - **[Backend Documentation](./backend/README.md)**: Complete guide to the FastAPI service, LangGraph state machine nodes, dual-mode embeddings, precomputed BM25 index, API reference, and LangGraph Studio visualizer.
 - **[Frontend Documentation](./frontend/README.md)**: Details on the React 18 + Vite interface, markdown table rendering, chat sessions, document upload workflows, and Supabase auth integration.
 

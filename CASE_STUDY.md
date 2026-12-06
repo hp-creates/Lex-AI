@@ -105,7 +105,7 @@ We redesigned `_extract_section_info()` in `chunker.py` with multi-pattern recog
 3. `^X. Title` (Bare number at line start, matching official legislative text)
 4. Hierarchical section inheritance down to subclauses and provisos.
 
-After re-ingesting the corpus with `--wipe`, metadata coverage exceeded 90% across all 16 statutes. This structural fix produced a **95% reduction in out-of-context and failed outputs**.
+After re-ingesting the corpus with `--wipe`, section-metadata coverage reached **99.64%** (`7,471 / 7,498` chunks) across all 16 statutes (with **74.0%** automated precision on a 100-chunk random audit due to amendment footnotes and merged BNS/BNSS headers). On a 12-query held-out test subset, legal-regex chunking reduced out-of-context/failed outputs by **33.33%** (`75.0%` naive → `50.0%` legal-regex). See [`eval/RESULTS.md`](./eval/RESULTS.md) for full details.
 
 ---
 
@@ -140,7 +140,7 @@ Profiling the execution traces in LangSmith revealed two distinct latency culpri
 | Hallucination Retry Loop | ~36.0s (regeneration loop) | **0.0s** (eliminated) | **-100.0%** |
 | **Total Pipeline Latency** | **~84.0s** | **~38.8s** | **-53.84%** |
 
-End-to-end latency was reduced by **53.84%**, bringing response times well within acceptable interactive thresholds.
+On our reproducible benchmark (`eval/latency_eval.py`), the reconstructed `02b8ba7` sequential-grading + 3-retry baseline averaged **83.49s** warm (`p50=63.97s`, `p95=175.43s`, $N=17$), while the refactored parallel pipeline reduced paired warm latency by **79.03%** (`72.92s → 15.29s`, `p50=15.56s`, `p95=33.68s`, $N=7$ paired warm queries).
 
 ![LLM Latency](output/LLM%20latency.png)
 
@@ -200,7 +200,7 @@ We combined Qdrant dense vector retrieval (`BAAI/bge-m3`) with a custom `BM25Plu
 $$RRF\_Score(d) = \sum_{m \in M} \frac{1}{k + r_m(d)}$$
 where $k=5$, ensuring documents matching both semantically and lexically receive the highest priority.
 
-This hybrid approach **improved document retrieval recall by ~90%** compared to dense vector search alone.
+This hybrid + metadata lookup approach **improved Hit@1 by +80.95%** (`0.200 → 0.362`, 95% CI: `[+33.3%, +166.7%]`) and **MRR by +53.14%** (`0.273 → 0.418`) over dense vector search alone on a 105-query held-out test set (`eval/RESULTS.md`).
 
 ### Index Serialization
 To prevent the server from re-parsing 16 legal PDFs and re-indexing BM25 on every cold start, the index is precomputed and saved as `backend/data/bm25_index.pkl` (13.5MB). The application loads the index in under 50ms upon boot.
@@ -245,11 +245,12 @@ LangSmith tracing (`LANGCHAIN_TRACING_V2=true`) was maintained throughout the de
 
 ## 10. Summary of Architectural Accomplishments
 
-| Challenge Encountered | Root Cause | Engineering Solution | Quantitative Result |
+| Challenge Encountered | Root Cause | Engineering Solution | Quantitative Result (Verified in `eval/RESULTS.md`) |
 |---|---|---|---|
-| **Pipeline Timeouts** | Sequential grading and 36s retry loops | Multi-threaded `ThreadPoolExecutor` and single-pass grading | **53.84% latency reduction** (84s to ~38.8s) |
-| **Missing Statute Metadata** | Regex missed bare-number Gazette format (`36. Title`) | Multi-pattern regex chunker in `chunker.py` | **95% reduction in failed/out-of-context outputs**; >90% metadata coverage |
-| **Exact Statute Number Misses** | Dense semantic vector search lacks keyword precision | Hybrid BM25Plus + BAAI/bge-m3 with RRF ($k=5$) | **~90% improvement in retrieval recall** |
+| **Pipeline Timeouts** | Sequential grading and 3x retry loops | Multi-threaded `ThreadPoolExecutor` and single-pass grading | **-79.03% paired warm latency** (`72.92s → 15.29s`, `p50=15.56s`, $N=7$ paired; old $N=17$ mean `83.49s`) |
+| **Missing Statute Metadata** | Regex missed bare-number Gazette format (`36. Title`) | Multi-pattern regex chunker in `chunker.py` | **99.64% coverage** (`74.0%` 100-chunk precision); **-33.33%** failed outputs (`75% → 50%`, $N=12$) |
+| **Exact Statute Number Misses** | Dense semantic vector search lacks keyword precision | Hybrid `BM25Plus` + `BAAI/bge-m3` + metadata lookup via RRF ($k=5$) | **+80.95% Hit@1** and **+53.14% MRR** ($N=105$ test queries) |
+| **Linear RAG Hallucinations** | No grading, query rewrite, or verification | 9-node LangGraph with guardrails & `check_hallucination` | **Faithfulness `3.00 → 4.00/5.0`**, **100% groundedness** ($N=8$); **100% P/R** on 30-pair hal check |
 | **Reasoning Model Artifacts** | `<think>` tags and reasoning content in alternate kwargs | `_extract_content()` and `_strip_think()` regex sanitizer | Model-agnostic output handling with zero empty responses |
 | **Cross-Chat Context Bleeding** | Global retrieval across all user documents | Session-bound document scoping via Supabase | Complete isolation between general and document-specific chats |
 | **Unindexed Legal Queries** | Statutory corpus lacks contemporary updates | Automated Tavily Web Search fallback node | Reliable fallback for recent legal developments |

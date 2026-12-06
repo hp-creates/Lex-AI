@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     # === Embedding Model (bge-m3) ===
     # Server runtime uses "api" (HF Inference API, zero RAM).
     # Corpus ingestion uses "local" via --local flag in ingest_corpus.py.
-    EMBEDDING_MODE: str = Field(default="api", description="'local' or 'api'")
+    EMBEDDING_MODE: str = Field(default="local", description="'local' or 'api'")
     EMBEDDING_MODEL: str = Field(default="BAAI/bge-m3", description="HuggingFace model name")
     HF_API_TOKEN: str = Field(default="", description="HuggingFace API token (required for api mode)")
 

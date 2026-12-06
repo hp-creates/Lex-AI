@@ -73,3 +73,9 @@ flow.md
 # Scratch scripts
 scratch/
 backend/scratch/
+
+# Evaluation artifacts (only push code, golden set, README.md, and RESULTS.md)
+eval/results/
+eval/.cache/
+!eval/README.md
+!eval/RESULTS.md
